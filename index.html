@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>macOS Terminal</title>
+    <style>
+        :root {
+            --bg-blur: blur(25px);
+            --mac-bg: rgba(28, 28, 30, 0.7);
+            --border-color: rgba(255, 255, 255, 0.15);
+            --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Classic Sequoia/Sonoma style wallpaper gradient */
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%), 
+                        url('https://images.unsplash.com/photo-1614850523296-d8c1af93d400?q=80&w=2070&auto=format&fit=crop');
+            background-blend-mode: overlay;
+            background-size: cover;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        /* The macOS Window */
+        .window {
+            width: 850px;
+            height: 550px;
+            background: var(--mac-bg);
+            backdrop-filter: var(--bg-blur);
+            -webkit-backdrop-filter: var(--bg-blur);
+            border-radius: 12px;
+            border: 0.5px solid var(--border-color);
+            box-shadow: 0 50px 100px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            animation: window-appear 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        @keyframes window-appear {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Title Bar */
+        .title-bar {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            cursor: default;
+            user-select: none;
+        }
+
+        .traffic-lights {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .close { background: #ff5f56; border: 0.5px solid #e0443e; }
+        .minimize { background: #ffbd2e; border: 0.5px solid #dea123; }
+        .maximize { background: #27c93f; border: 0.5px solid #1aab29; }
+
+        .title {
+            flex: 1;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            margin-right: 40px; /* Offset for traffic lights */
+        }
+
+        /* Terminal Body */
+        .terminal-content {
+            flex: 1;
+            padding: 12px 18px;
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .prompt-line {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .prompt {
+            color: #50fa7b;
+            font-weight: bold;
+        }
+
+        .input-cursor {
+            background: transparent;
+            border: none;
+            color: white;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            outline: none;
+            flex: 1;
+            padding: 0;
+        }
+
+        .command-output {
+            margin-bottom: 10px;
+            color: #d1d1d1;
+        }
+
+        pre { margin: 0; line-height: 1.2; }
+
+    </style>
+</head>
+<body>
+
+<div class="window" id="macWindow">
+    <div class="title-bar">
+        <div class="traffic-lights">
+            <div class="dot close" onclick="alert('System: Termination not allowed.')"></div>
+            <div class="dot minimize"></div>
+            <div class="dot maximize" onclick="toggleFull()"></div>
+        </div>
+        <div class="title">admin — zsh — 80×24</div>
+    </div>
+    
+    <div class="terminal-content" id="terminal" onclick="focusInput()">
+        <div id="history">
+            <div>Last login: <span id="current-date"></span> on ttys001</div>
+            <div>Welcome to macOS Terminal Web. Type 'help' for commands.</div>
+        </div>
+        <div class="prompt-line">
+            <span class="prompt">admin@mac-pro ~ %</span>
+            <input type="text" id="commandInput" class="input-cursor" autofocus autocomplete="off" spellcheck="false">
+        </div>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById('commandInput');
+    const history = document.getElementById('history');
+    const terminal = document.getElementById('terminal');
+    
+    // Set current date
+    document.getElementById('current-date').innerText = new Date().toLocaleString();
+
+    function focusInput() {
+        input.focus();
+    }
+
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            const val = input.value.trim();
+            executeCommand(val);
+            input.value = '';
+        }
+    });
+
+    function executeCommand(cmd) {
+        // Create echo of command
+        const line = document.createElement('div');
+        line.innerHTML = `<span class="prompt">admin@mac-pro ~ %</span> ${cmd}`;
+        history.appendChild(line);
+
+        const response = document.createElement('div');
+        response.className = 'command-output';
+
+        const c = cmd.toLowerCase();
+
+        if (c === 'help') {
+            response.innerHTML = `Available commands: 
+- <b>about</b>: Project info
+- <b>neofetch</b>: Show system status
+- <b>clear</b>: Clear screen
+- <b>date</b>: Current timestamp
+- <b>ls</b>: List directories`;
+        } else if (c === 'about') {
+            response.innerHTML = "Built with pure HTML/CSS/JS for 2026 browsers. High-performance glassmorphism enabled.";
+        } else if (c === 'date') {
+            response.innerHTML = new Date().toString();
+        } else if (c === 'ls') {
+            response.innerHTML = "Applications  Documents  Downloads  Library  Movies  Music  Pictures";
+        } else if (c === 'clear') {
+            history.innerHTML = '';
+            return;
+        } else if (c === 'neofetch') {
+            response.innerHTML = `<pre style="color: #bd93f9">
+                    .            OS: macOS Sonoma Web
+                .:okOOOkdc.      Kernel: JavaScript V8
+               .xOOOOOOOOO0kc.    Shell: zsh 5.9
+               kOOOOOOOOOOO0OO.   Uptime: 2 mins
+               0OOOOOOOOOOOOOO0   Resolution: 1920x1080
+               kOOOOOOOOOOOOOOO   Memory: 16GB (Virtual)
+               .xOOOOOOOOOOOOO.  
+                .ck000000000k.   
+                  .::cccc::.     </pre>`;
+        } else if (c !== '') {
+            response.innerHTML = `zsh: command not found: ${cmd}`;
+        }
+
+        history.appendChild(response);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function toggleFull() {
+        const win = document.getElementById('macWindow');
+        if (win.style.width === '100%') {
+            win.style.width = '850px';
+            win.style.height = '550px';
+        } else {
+            win.style.width = '100%';
+            win.style.height = '100%';
+        }
+    }
+</script>
+
+</body>
+</html>
